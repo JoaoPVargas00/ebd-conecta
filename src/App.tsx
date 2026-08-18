@@ -13,16 +13,18 @@ export default function App() {
   const [ebds, setEbds] = useState<Ebd[]>([])
   const [presencas, setPresencas] = useState<Presenca[]>([])
   const [carregando, setCarregando] = useState(true)
+  const [erroPerfil, setErroPerfil] = useState('')
 
   async function carregar(user: User | null) {
     setUsuario(user)
     if (!user) { setPerfil(null); setCarregando(false); return }
-    const [{ data: p }, { data: e }, { data: pr }] = await Promise.all([
+    const [{ data: p, error: erroP }, { data: e }, { data: pr }] = await Promise.all([
       supabase.from('perfis').select('*').eq('id', user.id).single(),
       supabase.from('ebds').select('*').order('data_hora', { ascending: false }),
       supabase.from('presencas').select('*').order('horario_checkin', { ascending: false }),
     ])
-    setPerfil(p as Perfil)
+    setPerfil(p as Perfil | null)
+    setErroPerfil(erroP?.message ?? (!p ? `Nenhum perfil encontrado para ${user.email}.` : ''))
     setEbds((e ?? []) as Ebd[])
     setPresencas((pr ?? []) as Presenca[])
     setCarregando(false)
@@ -30,13 +32,16 @@ export default function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => carregar(data.session?.user ?? null))
-    const { data } = supabase.auth.onAuthStateChange((_evento, sessao) => carregar(sessao?.user ?? null))
+    const { data } = supabase.auth.onAuthStateChange((evento, sessao) => {
+      if (evento === 'INITIAL_SESSION') return
+      window.setTimeout(() => carregar(sessao?.user ?? null), 0)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
   if (carregando) return <TelaCarregando />
   if (!usuario) return <TelaLogin />
-  if (!perfil) return <TelaCarregando texto="Preparando seu perfil..." />
+  if (!perfil) return <TelaErroPerfil mensagem={erroPerfil || 'O perfil não foi encontrado.'} />
   if (perfil.tipo === 'lider') return <PainelLider perfil={perfil} ebds={ebds} atualizar={() => carregar(usuario)} />
   return <PainelJovem perfil={perfil} ebds={ebds} presencas={presencas} atualizar={() => carregar(usuario)} />
 }
@@ -47,6 +52,10 @@ function Marca() {
 
 function TelaCarregando({ texto = 'Carregando...' }: { texto?: string }) {
   return <main className="pagina-login"><div className="cartao-login"><Marca /><p>{texto}</p></div></main>
+}
+
+function TelaErroPerfil({ mensagem }: { mensagem: string }) {
+  return <main className="pagina-login"><div className="cartao-login"><Marca /><h2>Não foi possível abrir o perfil</h2><p className="subtexto">{mensagem}</p><button className="botao-principal" onClick={() => supabase.auth.signOut()}>SAIR E VOLTAR AO LOGIN</button></div></main>
 }
 
 function TelaLogin() {
