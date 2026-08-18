@@ -1,0 +1,131 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from './supabase'
+import './App.css'
+
+type Perfil = { id: string; nome: string; email: string; tipo: 'jovem' | 'lider' }
+type Ebd = { id: string; titulo: string; tema: string; referencia_biblica: string; data_hora: string; codigo_checkin: string; ativa: boolean }
+type Presenca = { id: string; ebd_id: string; jovem_id: string; horario_checkin: string; xp: number }
+
+export default function App() {
+  const [usuario, setUsuario] = useState<User | null>(null)
+  const [perfil, setPerfil] = useState<Perfil | null>(null)
+  const [ebds, setEbds] = useState<Ebd[]>([])
+  const [presencas, setPresencas] = useState<Presenca[]>([])
+  const [carregando, setCarregando] = useState(true)
+
+  async function carregar(user: User | null) {
+    setUsuario(user)
+    if (!user) { setPerfil(null); setCarregando(false); return }
+    const [{ data: p }, { data: e }, { data: pr }] = await Promise.all([
+      supabase.from('perfis').select('*').eq('id', user.id).single(),
+      supabase.from('ebds').select('*').order('data_hora', { ascending: false }),
+      supabase.from('presencas').select('*').order('horario_checkin', { ascending: false }),
+    ])
+    setPerfil(p as Perfil)
+    setEbds((e ?? []) as Ebd[])
+    setPresencas((pr ?? []) as Presenca[])
+    setCarregando(false)
+  }
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => carregar(data.session?.user ?? null))
+    const { data } = supabase.auth.onAuthStateChange((_evento, sessao) => carregar(sessao?.user ?? null))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (carregando) return <TelaCarregando />
+  if (!usuario) return <TelaLogin />
+  if (!perfil) return <TelaCarregando texto="Preparando seu perfil..." />
+  if (perfil.tipo === 'lider') return <PainelLider perfil={perfil} ebds={ebds} atualizar={() => carregar(usuario)} />
+  return <PainelJovem perfil={perfil} ebds={ebds} presencas={presencas} atualizar={() => carregar(usuario)} />
+}
+
+function Marca() {
+  return <div className="marca"><div className="livro">✝</div><div><b>EBD</b><strong>CONECTA</strong></div></div>
+}
+
+function TelaCarregando({ texto = 'Carregando...' }: { texto?: string }) {
+  return <main className="pagina-login"><div className="cartao-login"><Marca /><p>{texto}</p></div></main>
+}
+
+function TelaLogin() {
+  const [cadastro, setCadastro] = useState(false)
+  const [mensagem, setMensagem] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault(); setOcupado(true); setMensagem('')
+    const dados = new FormData(evento.currentTarget)
+    const email = String(dados.get('email'))
+    const senha = String(dados.get('senha'))
+    const nome = String(dados.get('nome') ?? '')
+    const resultado = cadastro
+      ? await supabase.auth.signUp({ email, password: senha, options: { data: { nome } } })
+      : await supabase.auth.signInWithPassword({ email, password: senha })
+    if (resultado.error) setMensagem(traduzirErro(resultado.error.message))
+    else if (cadastro) setMensagem('Conta criada! Abra seu e-mail e confirme o cadastro.')
+    setOcupado(false)
+  }
+
+  return <main className="pagina-login">
+    <section className="apresentacao"><Marca /><h1>Conectados na Palavra,<br /><span>crescendo juntos.</span></h1><p>Presença, aprendizado e comunhão para a EBD dos jovens.</p></section>
+    <form className="cartao-login" onSubmit={enviar}>
+      <div className="marca-mobile"><Marca /></div>
+      <p className="rotulo">{cadastro ? 'PRIMEIRO ACESSO' : 'BEM-VINDO'}</p>
+      <h2>{cadastro ? 'Crie sua conta' : 'Entre no EBD Conecta'}</h2>
+      {cadastro && <label>Nome completo<input name="nome" required placeholder="Seu nome" /></label>}
+      <label>E-mail<input name="email" type="email" required placeholder="seuemail@exemplo.com" /></label>
+      <label>Senha<input name="senha" type="password" minLength={6} required placeholder="Mínimo de 6 caracteres" /></label>
+      <button className="botao-principal" disabled={ocupado}>{ocupado ? 'AGUARDE...' : cadastro ? 'CRIAR CONTA' : 'ENTRAR'}</button>
+      {mensagem && <div className="mensagem">{mensagem}</div>}
+      <button type="button" className="botao-texto" onClick={() => { setCadastro(!cadastro); setMensagem('') }}>{cadastro ? 'Já tenho uma conta' : 'Ainda não tenho conta'}</button>
+    </form>
+  </main>
+}
+
+function Cabecalho({ nome }: { nome: string }) {
+  return <header className="cabecalho"><Marca /><div><span>Olá, <b>{nome}</b></span><button onClick={() => supabase.auth.signOut()}>Sair</button></div></header>
+}
+
+function PainelJovem({ perfil, ebds, presencas, atualizar }: { perfil: Perfil; ebds: Ebd[]; presencas: Presenca[]; atualizar: () => void }) {
+  const [codigo, setCodigo] = useState('')
+  const [mensagem, setMensagem] = useState('')
+  const ativa = ebds.find(e => e.ativa)
+  const xp = presencas.reduce((total, p) => total + p.xp, 0)
+  const nivel = Math.floor(xp / 50) + 1
+
+  async function checkin() {
+    if (!codigo.trim()) { setMensagem('Digite o código mostrado pelo líder.'); return }
+    const { error } = await supabase.rpc('fazer_checkin', { codigo: codigo.trim() })
+    setMensagem(error ? traduzirErro(error.message) : '✓ Presença confirmada! Você ganhou 10 XP.')
+    if (!error) { setCodigo(''); atualizar() }
+  }
+
+  return <main className="pagina-app"><Cabecalho nome={perfil.nome} /><div className="conteudo-jovem">
+    <section><p className="rotulo">MINHA JORNADA</p><h1>Olá, {perfil.nome.split(' ')[0]}! 👋</h1><p className="subtexto">Que bom ter você por aqui.</p>
+      <div className="estatisticas"><CardNumero icone="🔥" valor={String(presencas.length)} nome="Presenças" /><CardNumero icone="⭐" valor={String(xp)} nome="XP total" /><CardNumero icone="🌱" valor={String(nivel)} nome="Nível" /></div>
+      {ativa ? <article className="cartao destaque"><p className="rotulo">PRÓXIMA EBD</p><div className="linha-titulo"><div><h2>{ativa.titulo}</h2><h3>{ativa.tema}</h3></div><span className="selo ativo">CHECK-IN ABERTO</span></div><p>📅 {new Date(ativa.data_hora).toLocaleString('pt-BR')}</p><p>📖 {ativa.referencia_biblica}</p><div className="area-checkin"><label>Código de presença</label><div><input value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} placeholder="EX.: EBD001" /><button className="botao-principal" onClick={checkin}>CONFIRMAR</button></div></div>{mensagem && <div className="mensagem">{mensagem}</div>}</article> : <article className="cartao"><h2>Nenhuma EBD ativa</h2><p className="subtexto">Quando o líder criar a próxima aula, ela aparecerá aqui.</p></article>}
+    </section>
+    <aside className="cartao"><h2>Meu histórico</h2>{presencas.length === 0 ? <p className="subtexto">Suas presenças aparecerão aqui.</p> : presencas.map(p => <div className="item-historico" key={p.id}><span><b>✓ Presença confirmada</b><small>{new Date(p.horario_checkin).toLocaleDateString('pt-BR')}</small></span><strong>+{p.xp} XP</strong></div>)}</aside>
+  </div></main>
+}
+
+function PainelLider({ perfil, ebds, atualizar }: { perfil: Perfil; ebds: Ebd[]; atualizar: () => void }) {
+  const [mensagem, setMensagem] = useState('')
+  async function criar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault(); const formulario = evento.currentTarget; const dados = new FormData(formulario)
+    const { error } = await supabase.from('ebds').insert({ titulo: dados.get('titulo'), tema: dados.get('tema'), referencia_biblica: dados.get('referencia'), data_hora: dados.get('data'), codigo_checkin: String(dados.get('codigo')).toUpperCase(), criada_por: perfil.id })
+    setMensagem(error ? traduzirErro(error.message) : '✓ EBD criada com sucesso!')
+    if (!error) { formulario.reset(); atualizar() }
+  }
+  async function alternar(ebd: Ebd) { await supabase.from('ebds').update({ ativa: !ebd.ativa }).eq('id', ebd.id); atualizar() }
+
+  return <main className="pagina-app"><Cabecalho nome={perfil.nome} /><div className="layout-lider"><nav><p>PAINEL DO LÍDER</p><b>▦ Dashboard</b><span>☺ Jovens</span><span>▣ EBDs</span><span>✓ Presenças</span><span>☆ Conquistas</span></nav><section className="conteudo-lider"><p className="rotulo">ADMINISTRAÇÃO</p><h1>Gerenciar EBDs</h1><p className="subtexto">Crie uma aula e mostre o código para os jovens confirmarem presença.</p>
+    <form className="cartao formulario-ebd" onSubmit={criar}><h2>+ Nova EBD</h2><label>Título<input name="titulo" required placeholder="Ex.: EBD #01" /></label><label>Tema<input name="tema" required placeholder="Ex.: Enraizados na Palavra" /></label><label>Referência bíblica<input name="referencia" required placeholder="Ex.: Colossenses 2:7" /></label><label>Data e horário<input name="data" type="datetime-local" required /></label><label>Código do check-in<input name="codigo" required placeholder="Ex.: EBD001" /></label><button className="botao-principal">CRIAR EBD</button>{mensagem && <div className="mensagem">{mensagem}</div>}</form>
+    <div className="lista-ebds">{ebds.map(ebd => <article className="cartao" key={ebd.id}><span className={`selo ${ebd.ativa ? 'ativo' : ''}`}>{ebd.ativa ? 'ATIVA' : 'ENCERRADA'}</span><h2>{ebd.titulo}</h2><h3>{ebd.tema}</h3><p>📅 {new Date(ebd.data_hora).toLocaleString('pt-BR')}</p><div className="codigo-lider">CÓDIGO <b>{ebd.codigo_checkin}</b></div><button className="botao-texto" onClick={() => alternar(ebd)}>{ebd.ativa ? 'Encerrar check-in' : 'Reabrir check-in'}</button></article>)}</div>
+  </section></div></main>
+}
+
+function CardNumero({ icone, valor, nome }: { icone: string; valor: string; nome: string }) { return <div><span>{icone}</span><b>{valor}</b><small>{nome}</small></div> }
+function traduzirErro(erro: string) { if (erro.includes('Invalid login')) return 'E-mail ou senha incorretos.'; if (erro.includes('already registered')) return 'Este e-mail já está cadastrado.'; if (erro.includes('duplicate')) return 'Esse código já foi usado em outra EBD.'; return erro }
