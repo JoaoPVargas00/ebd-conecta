@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "./supabase";
+import { InstalarApp } from "./InstalarApp";
+import { QuizJovem, QuizLider } from "./Quiz";
 import "./App.css";
 import "./lider.css";
 
@@ -238,6 +240,7 @@ function Cabecalho({ nome }: { nome: string }) {
     <header className="cabecalho">
       <Marca />
       <div>
+        <InstalarApp />
         <span>
           Olá, <b>{nome}</b>
         </span>
@@ -340,6 +343,7 @@ function PainelJovem({
               </p>
             </article>
           )}
+          <QuizJovem />
         </section>
         <aside className="cartao">
           <h2>Meu histórico</h2>
@@ -475,7 +479,8 @@ function PainelLiderAntigo({
 }
 
 void PainelLiderAntigo;
-type TelaLider = "dashboard" | "jovens" | "ebds" | "presencas" | "conquistas";
+type TelaLider =
+  "dashboard" | "jovens" | "ebds" | "presencas" | "quiz" | "conquistas";
 
 function PainelLider({
   perfil,
@@ -544,6 +549,7 @@ function PainelLider({
     jovens: "Jovens cadastrados",
     ebds: "Gerenciar EBDs",
     presencas: "Presenças",
+    quiz: "Quiz da semana",
     conquistas: "Conquistas",
   };
   const itens: [TelaLider, string][] = [
@@ -551,6 +557,7 @@ function PainelLider({
     ["jovens", "☺ Jovens"],
     ["ebds", "▣ EBDs"],
     ["presencas", "✓ Presenças"],
+    ["quiz", "🧠 Quiz"],
     ["conquistas", "☆ Conquistas"],
   ];
   const ranking = jovens
@@ -854,6 +861,7 @@ function PainelLider({
               </div>
             </>
           )}
+          {tela === "quiz" && <QuizLider />}
         </section>
       </div>
     </main>
