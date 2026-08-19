@@ -388,7 +388,7 @@ function PainelLiderAntigo({
       titulo: dados.get("titulo"),
       tema: dados.get("tema"),
       referencia_biblica: dados.get("referencia"),
-      data_hora: dados.get("data"),
+      data_hora: converterDataParaUtc(String(dados.get("data"))),
       codigo_checkin: String(dados.get("codigo")).toUpperCase(),
       criada_por: perfil.id,
     });
@@ -500,6 +500,10 @@ function PainelLider({
   const [tela, setTela] = useState<TelaLider>("dashboard");
   const [mensagem, setMensagem] = useState("");
   const [editando, setEditando] = useState<string | null>(null);
+  const [buscaEbd, setBuscaEbd] = useState("");
+  const [filtroEbd, setFiltroEbd] = useState<"todas" | "ativas" | "encerradas">(
+    "todas",
+  );
   const jovens = perfis.filter((p) => p.tipo === "jovem");
 
   async function criar(evento: FormEvent<HTMLFormElement>) {
@@ -510,7 +514,7 @@ function PainelLider({
       titulo: dados.get("titulo"),
       tema: dados.get("tema"),
       referencia_biblica: dados.get("referencia"),
-      data_hora: dados.get("data"),
+      data_hora: converterDataParaUtc(String(dados.get("data"))),
       codigo_checkin: String(dados.get("codigo")).toUpperCase(),
       criada_por: perfil.id,
     });
@@ -537,7 +541,7 @@ function PainelLider({
         titulo: dados.get("titulo"),
         tema: dados.get("tema"),
         referencia_biblica: dados.get("referencia"),
-        data_hora: dados.get("data"),
+        data_hora: converterDataParaUtc(String(dados.get("data"))),
       })
       .eq("id", ebd.id);
     setMensagem(error ? traduzirErro(error.message) : "✓ Alterações salvas!");
@@ -622,6 +626,19 @@ function PainelLider({
   const jovensSemPresenca = jovens.filter(
     (jovem) => !presencas.some((p) => p.jovem_id === jovem.id),
   );
+  const termoEbd = buscaEbd.trim().toLocaleLowerCase("pt-BR");
+  const ebdsFiltradas = ebds.filter((ebd) => {
+    const correspondeBusca =
+      !termoEbd ||
+      ebd.titulo.toLocaleLowerCase("pt-BR").includes(termoEbd) ||
+      ebd.tema.toLocaleLowerCase("pt-BR").includes(termoEbd) ||
+      ebd.codigo_checkin.toLocaleLowerCase("pt-BR").includes(termoEbd);
+    const correspondeFiltro =
+      filtroEbd === "todas" ||
+      (filtroEbd === "ativas" && ebd.ativa) ||
+      (filtroEbd === "encerradas" && !ebd.ativa);
+    return correspondeBusca && correspondeFiltro;
+  });
 
   return (
     <main className="pagina-app">
@@ -814,6 +831,29 @@ function PainelLider({
                 Crie uma aula e mostre o QR Code para os jovens confirmarem
                 presença.
               </p>
+              <div className="resumo-ebds">
+                <article>
+                  <span>📚</span>
+                  <div>
+                    <b>{ebds.length}</b>
+                    <small>Total de aulas</small>
+                  </div>
+                </article>
+                <article>
+                  <span>🟢</span>
+                  <div>
+                    <b>{ebds.filter((ebd) => ebd.ativa).length}</b>
+                    <small>Check-ins abertos</small>
+                  </div>
+                </article>
+                <article>
+                  <span>✓</span>
+                  <div>
+                    <b>{presencas.length}</b>
+                    <small>Presenças registradas</small>
+                  </div>
+                </article>
+              </div>
               <form className="cartao formulario-ebd" onSubmit={criar}>
                 <h2>+ Nova EBD</h2>
                 <label>
@@ -845,10 +885,45 @@ function PainelLider({
                   <input name="codigo" required placeholder="Ex.: EBD001" />
                 </label>
                 <button className="botao-principal">CRIAR EBD</button>
-                {mensagem && <div className="mensagem">{mensagem}</div>}
               </form>
+              {mensagem && (
+                <div className="mensagem mensagem-gerenciamento">
+                  {mensagem}
+                </div>
+              )}
+              <div className="topo-gerenciamento-ebds">
+                <div>
+                  <p className="rotulo">AULAS CADASTRADAS</p>
+                  <h2>Gerenciar aulas</h2>
+                </div>
+                <div className="controles-ebds">
+                  <label className="busca-ebd">
+                    <span>⌕</span>
+                    <input
+                      value={buscaEbd}
+                      onChange={(evento) => setBuscaEbd(evento.target.value)}
+                      placeholder="Buscar aula, tema ou código"
+                      aria-label="Buscar EBD"
+                    />
+                  </label>
+                  <select
+                    value={filtroEbd}
+                    onChange={(evento) =>
+                      setFiltroEbd(
+                        evento.target.value as
+                          "todas" | "ativas" | "encerradas",
+                      )
+                    }
+                    aria-label="Filtrar EBDs"
+                  >
+                    <option value="todas">Todas as aulas</option>
+                    <option value="ativas">Check-in aberto</option>
+                    <option value="encerradas">Encerradas</option>
+                  </select>
+                </div>
+              </div>
               <div className="gerenciar-qr">
-                {ebds.map((ebd) => (
+                {ebdsFiltradas.map((ebd) => (
                   <article className="cartao cartao-qr" key={ebd.id}>
                     {editando === ebd.id ? (
                       <form
@@ -907,6 +982,14 @@ function PainelLider({
                           <p>
                             📅 {new Date(ebd.data_hora).toLocaleString("pt-BR")}
                           </p>
+                          <p className="presencas-ebd">
+                            👥{" "}
+                            {
+                              presencas.filter((p) => p.ebd_id === ebd.id)
+                                .length
+                            }{" "}
+                            presença(s)
+                          </p>
                           <button
                             className="botao-texto"
                             onClick={() => setEditando(ebd.id)}
@@ -941,6 +1024,13 @@ function PainelLider({
                     )}
                   </article>
                 ))}
+                {ebdsFiltradas.length === 0 && (
+                  <div className="cartao vazio-ebds">
+                    <span>🔎</span>
+                    <h3>Nenhuma aula encontrada</h3>
+                    <p>Tente mudar a busca ou o filtro selecionado.</p>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -1047,4 +1137,8 @@ function formatarDataInput(data: string) {
   const valor = new Date(data);
   const local = new Date(valor.getTime() - valor.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 16);
+}
+
+function converterDataParaUtc(dataLocal: string) {
+  return new Date(dataLocal).toISOString();
 }

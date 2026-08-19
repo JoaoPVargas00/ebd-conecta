@@ -435,6 +435,106 @@
   color: #8db7ff;
 }
 
+.resumo-ebds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.resumo-ebds article {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #102c5010;
+}
+.resumo-ebds article > span {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  background: #eaf2ff;
+  font-size: 21px;
+}
+.resumo-ebds article div {
+  display: grid;
+  gap: 2px;
+}
+.resumo-ebds b {
+  color: var(--azul-escuro);
+  font-size: 24px;
+}
+.resumo-ebds small {
+  color: var(--cinza);
+}
+.mensagem-gerenciamento {
+  margin-top: 14px;
+}
+.topo-gerenciamento-ebds {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px;
+  margin: 30px 0 14px;
+}
+.topo-gerenciamento-ebds h2,
+.topo-gerenciamento-ebds .rotulo {
+  margin: 0;
+}
+.controles-ebds {
+  display: flex;
+  gap: 10px;
+}
+.busca-ebd {
+  display: flex;
+  align-items: center;
+  min-width: 270px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+}
+.busca-ebd input {
+  width: 100%;
+  padding: 11px 8px;
+  border: 0;
+  outline: 0;
+}
+.controles-ebds select {
+  padding: 11px 35px 11px 12px;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  color: var(--azul-escuro);
+}
+.presencas-ebd {
+  width: fit-content;
+  padding: 7px 10px;
+  background: #eef5ff;
+  border-radius: 8px;
+  color: #245fae;
+  font-weight: 700;
+}
+.vazio-ebds {
+  grid-column: 1 / -1;
+  padding: 40px 20px;
+  text-align: center;
+}
+.vazio-ebds span {
+  font-size: 34px;
+}
+.vazio-ebds h3 {
+  margin: 10px 0 4px;
+}
+.vazio-ebds p {
+  margin: 0;
+  color: var(--cinza);
+}
+
 @media (max-width: 760px) {
   .layout-lider nav {
     display: flex;
@@ -465,6 +565,17 @@
   }
   .podio-ranking {
     grid-template-columns: 1fr;
+  }
+  .resumo-ebds {
+    grid-template-columns: 1fr;
+  }
+  .topo-gerenciamento-ebds,
+  .controles-ebds {
+    display: grid;
+    align-items: stretch;
+  }
+  .busca-ebd {
+    min-width: 0;
   }
   .botao-instalar {
     font-size: 0;
