@@ -4,6 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "./supabase";
 import { InstalarApp } from "./InstalarApp";
 import { QuizJovem, QuizLider } from "./Quiz";
+import { PainelJovens } from "./PainelJovens";
+import { ConquistasLider } from "./Conquistas";
 import "./App.css";
 import "./lider.css";
 
@@ -800,29 +802,11 @@ function PainelLider({
             </>
           )}
           {tela === "jovens" && (
-            <>
-              <p className="subtexto">
-                Todos os jovens que já criaram uma conta.
-              </p>
-              <div className="cartao tabela-simples">
-                {jovens.length === 0 ? (
-                  <p className="subtexto">Nenhum jovem cadastrado ainda.</p>
-                ) : (
-                  jovens.map((j) => (
-                    <div key={j.id}>
-                      <span>
-                        <b>{j.nome}</b>
-                        <small>{j.email}</small>
-                      </span>
-                      <strong>
-                        {presencas.filter((p) => p.jovem_id === j.id).length}{" "}
-                        presença(s)
-                      </strong>
-                    </div>
-                  ))
-                )}
-              </div>
-            </>
+            <PainelJovens
+              jovens={jovens}
+              presencas={presencas}
+              totalEbds={ebds.length}
+            />
           )}
           {tela === "ebds" && (
             <>
@@ -1024,40 +1008,7 @@ function PainelLider({
             </>
           )}
           {tela === "conquistas" && (
-            <>
-              <p className="subtexto">
-                Resumo do crescimento e participação da turma.
-              </p>
-              <div className="resumo-lider">
-                <CardNumero
-                  icone="🏅"
-                  valor={String(
-                    jovens.filter((j) =>
-                      presencas.some((p) => p.jovem_id === j.id),
-                    ).length,
-                  )}
-                  nome="Participantes"
-                />
-                <CardNumero
-                  icone="⭐"
-                  valor={String(presencas.reduce((s, p) => s + p.xp, 0))}
-                  nome="XP da turma"
-                />
-                <CardNumero
-                  icone="🔥"
-                  valor={String(
-                    Math.max(
-                      0,
-                      ...jovens.map(
-                        (j) =>
-                          presencas.filter((p) => p.jovem_id === j.id).length,
-                      ),
-                    ),
-                  )}
-                  nome="Maior sequência"
-                />
-              </div>
-            </>
+            <ConquistasLider jovens={jovens} presencas={presencas} />
           )}
           {tela === "quiz" && <QuizLider />}
         </section>

@@ -1,0 +1,325 @@
+.resumo-gestao {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 22px 0;
+}
+.resumo-gestao article {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+}
+.resumo-gestao article > span {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
+  background: #eaf2ff;
+  font-size: 21px;
+}
+.resumo-gestao div {
+  display: grid;
+}
+.resumo-gestao b {
+  font-size: 25px;
+}
+.resumo-gestao small {
+  color: var(--muted);
+}
+.barra-filtros {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0;
+}
+.campo-busca {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+}
+.campo-busca input {
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  outline: 0;
+}
+.filtros-status {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  background: #e8eef7;
+  border-radius: 10px;
+}
+.filtros-status button {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.filtros-status button.ativo {
+  background: #fff;
+  color: var(--azul);
+  font-weight: 800;
+  box-shadow: 0 2px 8px #071b3810;
+}
+.grade-jovens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.jovem-card {
+  position: relative;
+}
+.topo-jovem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.avatar-jovem,
+.avatar-menor {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #1e6aef, #7857d8);
+  font-weight: 900;
+}
+.avatar-jovem {
+  width: 50px;
+  height: 50px;
+  font-size: 20px;
+}
+.status-jovem {
+  font-size: 8px;
+  font-weight: 900;
+  padding: 5px 8px;
+  border-radius: 999px;
+}
+.status-jovem.participando {
+  color: #07844d;
+  background: #ddf7e9;
+}
+.status-jovem.atencao {
+  color: #b45309;
+  background: #fff1d6;
+}
+.jovem-card h3 {
+  margin: 15px 0 3px;
+}
+.jovem-card > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dados-jovem {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 18px 0;
+  padding: 13px 0;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+}
+.dados-jovem div {
+  display: grid;
+  text-align: center;
+  border-right: 1px solid var(--linha);
+}
+.dados-jovem div:last-child {
+  border: 0;
+}
+.dados-jovem b {
+  font-size: 15px;
+}
+.dados-jovem small {
+  color: var(--muted);
+  font-size: 9px;
+}
+.frequencia-jovem > span {
+  display: flex;
+  justify-content: space-between;
+}
+.frequencia-jovem small {
+  color: var(--muted);
+}
+.frequencia-jovem > div {
+  height: 7px;
+  margin-top: 7px;
+  background: #e7eef8;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.frequencia-jovem i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #1e6aef, #10a96b);
+  border-radius: inherit;
+}
+.vazio-gestao {
+  text-align: center;
+  color: var(--muted);
+}
+.banner-conquistas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 25px;
+  margin: 22px 0;
+  padding: 27px;
+  color: #fff;
+  background: linear-gradient(135deg, #071b38, #123f81 65%, #7857d8);
+  border-radius: 17px;
+}
+.banner-conquistas h2 {
+  margin: 6px 0;
+}
+.banner-conquistas p:not(.rotulo) {
+  color: #c5d2e4;
+  max-width: 620px;
+}
+.numero-conquistas {
+  min-width: 150px;
+  display: grid;
+  text-align: center;
+  padding: 17px;
+  border: 1px solid #ffffff25;
+  background: #ffffff0d;
+  border-radius: 14px;
+}
+.numero-conquistas b {
+  font-size: 38px;
+}
+.numero-conquistas small {
+  color: #c5d2e4;
+}
+.catalogo-medalhas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.medalha-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.medalha-card > span {
+  font-size: 35px;
+}
+.medalha-card h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.medalha-card p {
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.medalha-card small {
+  color: var(--azul);
+  font-weight: 700;
+}
+.cabecalho-progresso {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cabecalho-progresso h2 {
+  margin: 4px 0 14px;
+}
+.cabecalho-progresso > span {
+  font-size: 30px;
+}
+.linha-conquista {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto 45px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--linha);
+}
+.linha-conquista:last-child {
+  border: 0;
+}
+.avatar-menor {
+  width: 36px;
+  height: 36px;
+}
+.nome-conquista {
+  display: grid;
+}
+.nome-conquista small {
+  color: var(--muted);
+}
+.medalhas-jovem {
+  display: flex;
+  gap: 6px;
+}
+.medalhas-jovem span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f0f5fb;
+}
+.medalhas-jovem .bloqueada {
+  filter: grayscale(1);
+  opacity: 0.25;
+}
+.linha-conquista > strong {
+  color: var(--azul);
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .grade-jovens {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .catalogo-medalhas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .resumo-gestao,
+  .grade-jovens,
+  .catalogo-medalhas {
+    grid-template-columns: 1fr;
+  }
+  .barra-filtros {
+    display: grid;
+  }
+  .filtros-status {
+    overflow-x: auto;
+  }
+  .banner-conquistas {
+    display: grid;
+  }
+  .numero-conquistas {
+    min-width: 0;
+  }
+  .linha-conquista {
+    grid-template-columns: auto 1fr auto;
+  }
+  .medalhas-jovem {
+    grid-column: 2/-1;
+    grid-row: 2;
+  }
+  .linha-conquista > strong {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}

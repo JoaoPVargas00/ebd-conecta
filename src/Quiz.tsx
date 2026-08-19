@@ -1,8 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
+import type React from "react";
 import { supabase } from "./supabase";
 import "./quiz.css";
 
-type Quiz = { id: string; pergunta: string; opcoes: string[]; ativo: boolean };
+type Quiz = {
+  id: string;
+  pergunta: string;
+  opcoes: string[];
+  ativo: boolean;
+  correta?: number;
+  criado_em?: string;
+};
 type Resposta = { quiz_id: string; acertou: boolean; xp: number };
 
 export function QuizJovem() {
@@ -75,6 +83,25 @@ export function QuizJovem() {
 
 export function QuizLider() {
   const [mensagem, setMensagem] = useState("");
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [respostas, setRespostas] = useState<Resposta[]>([]);
+
+  async function carregar() {
+    const [{ data: q }, { data: r }] = await Promise.all([
+      supabase
+        .from("quizzes")
+        .select("*")
+        .order("criado_em", { ascending: false }),
+      supabase.from("quiz_respostas").select("quiz_id, acertou, xp"),
+    ]);
+    setQuizzes((q ?? []) as Quiz[]);
+    setRespostas((r ?? []) as Resposta[]);
+  }
+
+  useEffect(() => {
+    carregar();
+  }, []);
+
   async function criar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const form = evento.currentTarget;
@@ -82,22 +109,79 @@ export function QuizLider() {
     const opcoes = ["opcao1", "opcao2", "opcao3", "opcao4"].map((nome) =>
       String(dados.get(nome)),
     );
+    const { error } = await supabase.from("quizzes").insert({
+      pergunta: dados.get("pergunta"),
+      opcoes,
+      correta: Number(dados.get("correta")),
+      criado_por: (await supabase.auth.getUser()).data.user?.id,
+    });
+    setMensagem(error ? error.message : "✓ Quiz publicado com sucesso!");
+    if (!error) {
+      form.reset();
+      carregar();
+    }
+  }
+
+  async function alternar(quiz: Quiz) {
     const { error } = await supabase
       .from("quizzes")
-      .insert({
-        pergunta: dados.get("pergunta"),
-        opcoes,
-        correta: Number(dados.get("correta")),
-        criado_por: (await supabase.auth.getUser()).data.user?.id,
-      });
-    setMensagem(error ? error.message : "✓ Quiz publicado com sucesso!");
-    if (!error) form.reset();
+      .update({ ativo: !quiz.ativo })
+      .eq("id", quiz.id);
+    setMensagem(
+      error
+        ? error.message
+        : quiz.ativo
+          ? "✓ Quiz encerrado."
+          : "✓ Quiz reaberto.",
+    );
+    if (!error) carregar();
   }
+
+  async function excluir(quiz: Quiz) {
+    if (
+      !window.confirm(`Excluir o quiz “${quiz.pergunta}” e todas as respostas?`)
+    )
+      return;
+    const { error } = await supabase.from("quizzes").delete().eq("id", quiz.id);
+    setMensagem(error ? error.message : "✓ Quiz excluído.");
+    if (!error) carregar();
+  }
+
+  const totalRespostas = respostas.length;
+  const totalAcertos = respostas.filter((r) => r.acertou).length;
+  const taxaAcertos = totalRespostas
+    ? Math.round((totalAcertos / totalRespostas) * 100)
+    : 0;
+
   return (
     <>
       <p className="subtexto">
-        Crie uma pergunta com quatro alternativas para os jovens.
+        Crie perguntas, acompanhe os resultados e controle o que está disponível
+        para os jovens.
       </p>
+      <div className="resumo-quiz">
+        <article>
+          <span>🧠</span>
+          <div>
+            <b>{quizzes.length}</b>
+            <small>Quizzes criados</small>
+          </div>
+        </article>
+        <article>
+          <span>✍️</span>
+          <div>
+            <b>{totalRespostas}</b>
+            <small>Respostas recebidas</small>
+          </div>
+        </article>
+        <article>
+          <span>🎯</span>
+          <div>
+            <b>{taxaAcertos}%</b>
+            <small>Taxa de acertos</small>
+          </div>
+        </article>
+      </div>
       <form className="cartao formulario-quiz" onSubmit={criar}>
         <h2>+ Novo quiz</h2>
         <label>
@@ -134,6 +218,77 @@ export function QuizLider() {
         <button className="botao-principal">PUBLICAR QUIZ</button>
         {mensagem && <div className="mensagem">{mensagem}</div>}
       </form>
+      <section className="lista-quizzes">
+        <div className="cabecalho-lista-quiz">
+          <div>
+            <p className="rotulo">GERENCIAMENTO</p>
+            <h2>Quizzes publicados</h2>
+          </div>
+          <span>📋</span>
+        </div>
+        {quizzes.length === 0 ? (
+          <div className="cartao vazio-quiz">Nenhum quiz criado ainda.</div>
+        ) : (
+          quizzes.map((quiz) => {
+            const registros = respostas.filter((r) => r.quiz_id === quiz.id);
+            const acertos = registros.filter((r) => r.acertou).length;
+            const percentual = registros.length
+              ? Math.round((acertos / registros.length) * 100)
+              : 0;
+            return (
+              <article className="cartao quiz-admin" key={quiz.id}>
+                <div className="quiz-admin-principal">
+                  <span
+                    className={`status-quiz ${quiz.ativo ? "publicado" : "encerrado"}`}
+                  >
+                    {quiz.ativo ? "PUBLICADO" : "ENCERRADO"}
+                  </span>
+                  <h3>{quiz.pergunta}</h3>
+                  <div className="alternativas-resumo">
+                    {quiz.opcoes.map((opcao, indice) => (
+                      <span
+                        className={indice === quiz.correta ? "correta" : ""}
+                        key={opcao}
+                      >
+                        <b>{String.fromCharCode(65 + indice)}</b>
+                        {opcao}
+                        {indice === quiz.correta && <em>✓ correta</em>}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="resultado-quiz">
+                  <div
+                    className="circulo-quiz"
+                    style={
+                      {
+                        "--progresso": `${percentual * 3.6}deg`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <b>{percentual}%</b>
+                    <small>acertos</small>
+                  </div>
+                  <p>
+                    <b>{registros.length}</b> resposta(s)
+                  </p>
+                  <div className="acoes-quiz">
+                    <button onClick={() => alternar(quiz)}>
+                      {quiz.ativo ? "Encerrar" : "Reabrir"}
+                    </button>
+                    <button
+                      className="excluir-quiz"
+                      onClick={() => excluir(quiz)}
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </section>
     </>
   );
 }
