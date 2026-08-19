@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import './App.css'
+import './lider.css'
 
 type Perfil = { id: string; nome: string; email: string; tipo: 'jovem' | 'lider' }
 type Ebd = { id: string; titulo: string; tema: string; referencia_biblica: string; data_hora: string; codigo_checkin: string; ativa: boolean }
@@ -10,6 +11,7 @@ type Presenca = { id: string; ebd_id: string; jovem_id: string; horario_checkin:
 export default function App() {
   const [usuario, setUsuario] = useState<User | null>(null)
   const [perfil, setPerfil] = useState<Perfil | null>(null)
+  const [perfis, setPerfis] = useState<Perfil[]>([])
   const [ebds, setEbds] = useState<Ebd[]>([])
   const [presencas, setPresencas] = useState<Presenca[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -18,12 +20,14 @@ export default function App() {
   async function carregar(user: User | null) {
     setUsuario(user)
     if (!user) { setPerfil(null); setCarregando(false); return }
-    const [{ data: p, error: erroP }, { data: e }, { data: pr }] = await Promise.all([
+    const [{ data: p, error: erroP }, { data: ps }, { data: e }, { data: pr }] = await Promise.all([
       supabase.from('perfis').select('*').eq('id', user.id).single(),
+      supabase.from('perfis').select('*').order('nome'),
       supabase.from('ebds').select('*').order('data_hora', { ascending: false }),
       supabase.from('presencas').select('*').order('horario_checkin', { ascending: false }),
     ])
     setPerfil(p as Perfil | null)
+    setPerfis((ps ?? []) as Perfil[])
     setErroPerfil(erroP?.message ?? (!p ? `Nenhum perfil encontrado para ${user.email}.` : ''))
     setEbds((e ?? []) as Ebd[])
     setPresencas((pr ?? []) as Presenca[])
@@ -42,7 +46,7 @@ export default function App() {
   if (carregando) return <TelaCarregando />
   if (!usuario) return <TelaLogin />
   if (!perfil) return <TelaErroPerfil mensagem={erroPerfil || 'O perfil não foi encontrado.'} />
-  if (perfil.tipo === 'lider') return <PainelLider perfil={perfil} ebds={ebds} atualizar={() => carregar(usuario)} />
+  if (perfil.tipo === 'lider') return <PainelLider perfil={perfil} perfis={perfis} ebds={ebds} presencas={presencas} atualizar={() => carregar(usuario)} />
   return <PainelJovem perfil={perfil} ebds={ebds} presencas={presencas} atualizar={() => carregar(usuario)} />
 }
 
@@ -120,7 +124,7 @@ function PainelJovem({ perfil, ebds, presencas, atualizar }: { perfil: Perfil; e
   </div></main>
 }
 
-function PainelLider({ perfil, ebds, atualizar }: { perfil: Perfil; ebds: Ebd[]; atualizar: () => void }) {
+function PainelLiderAntigo({ perfil, ebds, atualizar }: { perfil: Perfil; ebds: Ebd[]; atualizar: () => void }) {
   const [mensagem, setMensagem] = useState('')
   async function criar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault(); const formulario = evento.currentTarget; const dados = new FormData(formulario)
@@ -134,6 +138,43 @@ function PainelLider({ perfil, ebds, atualizar }: { perfil: Perfil; ebds: Ebd[];
     <form className="cartao formulario-ebd" onSubmit={criar}><h2>+ Nova EBD</h2><label>Título<input name="titulo" required placeholder="Ex.: EBD #01" /></label><label>Tema<input name="tema" required placeholder="Ex.: Enraizados na Palavra" /></label><label>Referência bíblica<input name="referencia" required placeholder="Ex.: Colossenses 2:7" /></label><label>Data e horário<input name="data" type="datetime-local" required /></label><label>Código do check-in<input name="codigo" required placeholder="Ex.: EBD001" /></label><button className="botao-principal">CRIAR EBD</button>{mensagem && <div className="mensagem">{mensagem}</div>}</form>
     <div className="lista-ebds">{ebds.map(ebd => <article className="cartao" key={ebd.id}><span className={`selo ${ebd.ativa ? 'ativo' : ''}`}>{ebd.ativa ? 'ATIVA' : 'ENCERRADA'}</span><h2>{ebd.titulo}</h2><h3>{ebd.tema}</h3><p>📅 {new Date(ebd.data_hora).toLocaleString('pt-BR')}</p><div className="codigo-lider">CÓDIGO <b>{ebd.codigo_checkin}</b></div><button className="botao-texto" onClick={() => alternar(ebd)}>{ebd.ativa ? 'Encerrar check-in' : 'Reabrir check-in'}</button></article>)}</div>
   </section></div></main>
+}
+
+void PainelLiderAntigo
+type TelaLider = 'dashboard' | 'jovens' | 'ebds' | 'presencas' | 'conquistas'
+
+function PainelLider({ perfil, perfis, ebds, presencas, atualizar }: { perfil: Perfil; perfis: Perfil[]; ebds: Ebd[]; presencas: Presenca[]; atualizar: () => void }) {
+  const [tela, setTela] = useState<TelaLider>('dashboard')
+  const [mensagem, setMensagem] = useState('')
+  const jovens = perfis.filter(p => p.tipo === 'jovem')
+
+  async function criar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    const formulario = evento.currentTarget
+    const dados = new FormData(formulario)
+    const { error } = await supabase.from('ebds').insert({ titulo: dados.get('titulo'), tema: dados.get('tema'), referencia_biblica: dados.get('referencia'), data_hora: dados.get('data'), codigo_checkin: String(dados.get('codigo')).toUpperCase(), criada_por: perfil.id })
+    setMensagem(error ? traduzirErro(error.message) : '✓ EBD criada com sucesso!')
+    if (!error) { formulario.reset(); atualizar() }
+  }
+
+  async function alternar(ebd: Ebd) {
+    await supabase.from('ebds').update({ ativa: !ebd.ativa }).eq('id', ebd.id)
+    atualizar()
+  }
+
+  const titulos: Record<TelaLider, string> = { dashboard: 'Visão geral', jovens: 'Jovens cadastrados', ebds: 'Gerenciar EBDs', presencas: 'Presenças', conquistas: 'Conquistas' }
+  const itens: [TelaLider, string][] = [['dashboard', '▦ Dashboard'], ['jovens', '☺ Jovens'], ['ebds', '▣ EBDs'], ['presencas', '✓ Presenças'], ['conquistas', '☆ Conquistas']]
+
+  return <main className="pagina-app"><Cabecalho nome={perfil.nome} /><div className="layout-lider">
+    <nav><p>PAINEL DO LÍDER</p>{itens.map(([id, nome]) => <button key={id} className={tela === id ? 'ativo-menu' : ''} onClick={() => setTela(id)}>{nome}</button>)}</nav>
+    <section className="conteudo-lider"><p className="rotulo">ADMINISTRAÇÃO</p><h1>{titulos[tela]}</h1>
+      {tela === 'dashboard' && <><p className="subtexto">Acompanhe os números principais da EBD dos jovens.</p><div className="resumo-lider"><CardNumero icone="☺" valor={String(jovens.length)} nome="Jovens" /><CardNumero icone="▣" valor={String(ebds.length)} nome="EBDs" /><CardNumero icone="✓" valor={String(presencas.length)} nome="Presenças" /></div></>}
+      {tela === 'jovens' && <><p className="subtexto">Todos os jovens que já criaram uma conta.</p><div className="cartao tabela-simples">{jovens.length === 0 ? <p className="subtexto">Nenhum jovem cadastrado ainda.</p> : jovens.map(j => <div key={j.id}><span><b>{j.nome}</b><small>{j.email}</small></span><strong>{presencas.filter(p => p.jovem_id === j.id).length} presença(s)</strong></div>)}</div></>}
+      {tela === 'ebds' && <><p className="subtexto">Crie uma aula e mostre o código para os jovens confirmarem presença.</p><form className="cartao formulario-ebd" onSubmit={criar}><h2>+ Nova EBD</h2><label>Título<input name="titulo" required placeholder="Ex.: EBD #01" /></label><label>Tema<input name="tema" required placeholder="Ex.: Enraizados na Palavra" /></label><label>Referência bíblica<input name="referencia" required placeholder="Ex.: Colossenses 2:7" /></label><label>Data e horário<input name="data" type="datetime-local" required /></label><label>Código do check-in<input name="codigo" required placeholder="Ex.: EBD001" /></label><button className="botao-principal">CRIAR EBD</button>{mensagem && <div className="mensagem">{mensagem}</div>}</form><div className="lista-ebds">{ebds.map(ebd => <article className="cartao" key={ebd.id}><span className={`selo ${ebd.ativa ? 'ativo' : ''}`}>{ebd.ativa ? 'ATIVA' : 'ENCERRADA'}</span><h2>{ebd.titulo}</h2><h3>{ebd.tema}</h3><p>📅 {new Date(ebd.data_hora).toLocaleString('pt-BR')}</p><div className="codigo-lider">CÓDIGO <b>{ebd.codigo_checkin}</b></div><button className="botao-texto" onClick={() => alternar(ebd)}>{ebd.ativa ? 'Encerrar check-in' : 'Reabrir check-in'}</button></article>)}</div></>}
+      {tela === 'presencas' && <><p className="subtexto">Registros de check-in feitos pelos jovens.</p><div className="cartao tabela-simples">{presencas.length === 0 ? <p className="subtexto">Nenhuma presença registrada.</p> : presencas.map(p => { const jovem = perfis.find(j => j.id === p.jovem_id); const ebd = ebds.find(e => e.id === p.ebd_id); return <div key={p.id}><span><b>{jovem?.nome ?? 'Jovem'}</b><small>{ebd?.titulo ?? 'EBD'} · {new Date(p.horario_checkin).toLocaleString('pt-BR')}</small></span><strong>+{p.xp} XP</strong></div> })}</div></>}
+      {tela === 'conquistas' && <><p className="subtexto">Resumo do crescimento e participação da turma.</p><div className="resumo-lider"><CardNumero icone="🏅" valor={String(jovens.filter(j => presencas.some(p => p.jovem_id === j.id)).length)} nome="Participantes" /><CardNumero icone="⭐" valor={String(presencas.reduce((s, p) => s + p.xp, 0))} nome="XP da turma" /><CardNumero icone="🔥" valor={String(Math.max(0, ...jovens.map(j => presencas.filter(p => p.jovem_id === j.id).length)))} nome="Maior sequência" /></div></>}
+    </section>
+  </div></main>
 }
 
 function CardNumero({ icone, valor, nome }: { icone: string; valor: string; nome: string }) { return <div><span>{icone}</span><b>{valor}</b><small>{nome}</small></div> }
