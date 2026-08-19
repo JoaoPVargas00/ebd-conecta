@@ -553,6 +553,22 @@ function PainelLider({
     ["presencas", "✓ Presenças"],
     ["conquistas", "☆ Conquistas"],
   ];
+  const ranking = jovens
+    .map((jovem) => {
+      const registros = presencas.filter((p) => p.jovem_id === jovem.id);
+      return {
+        id: jovem.id,
+        nome: jovem.nome,
+        total: registros.length,
+        xp: registros.reduce((soma, p) => soma + p.xp, 0),
+      };
+    })
+    .filter((jovem) => jovem.total > 0)
+    .sort(
+      (a, b) =>
+        b.total - a.total || b.xp - a.xp || a.nome.localeCompare(b.nome),
+    )
+    .slice(0, 3);
 
   return (
     <main className="pagina-app">
@@ -744,6 +760,38 @@ function PainelLider({
               <p className="subtexto">
                 Registros de check-in feitos pelos jovens.
               </p>
+              <section className="ranking-ebd">
+                <div className="titulo-ranking">
+                  <div>
+                    <p className="rotulo">TOP 3</p>
+                    <h2>Destaques da EBD</h2>
+                  </div>
+                  <span>🏆</span>
+                </div>
+                {ranking.length === 0 ? (
+                  <p className="subtexto">
+                    O ranking aparecerá depois das primeiras presenças.
+                  </p>
+                ) : (
+                  <div className="podio-ranking">
+                    {ranking.map((jovem, indice) => (
+                      <article
+                        className={`posicao-ranking posicao-${indice + 1}`}
+                        key={jovem.id}
+                      >
+                        <span className="medalha-ranking">
+                          {["🥇", "🥈", "🥉"][indice]}
+                        </span>
+                        <div>
+                          <b>{jovem.nome}</b>
+                          <small>{jovem.total} presença(s)</small>
+                        </div>
+                        <strong>{jovem.xp} XP</strong>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
               <div className="cartao tabela-simples">
                 {presencas.length === 0 ? (
                   <p className="subtexto">Nenhuma presença registrada.</p>

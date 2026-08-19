@@ -125,6 +125,64 @@
   border: 1px solid var(--linha);
   border-radius: 8px;
 }
+.ranking-ebd {
+  margin: 22px 0;
+  padding: 22px;
+  color: #fff;
+  background: linear-gradient(135deg, #071b38, #123f81);
+  border-radius: 16px;
+  box-shadow: 0 14px 34px #071b3826;
+}
+.titulo-ranking {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.titulo-ranking h2 {
+  margin: 3px 0 0;
+}
+.titulo-ranking > span {
+  font-size: 36px;
+}
+.podio-ranking {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.posicao-ranking {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #ffffff12;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+}
+.posicao-ranking.posicao-1 {
+  background: linear-gradient(135deg, #f8af261f, #ffffff18);
+  border-color: #f8af2666;
+}
+.medalha-ranking {
+  font-size: 27px;
+}
+.posicao-ranking div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.posicao-ranking b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.posicao-ranking small {
+  color: #b9c8dc;
+}
+.posicao-ranking strong {
+  color: #8db7ff;
+}
 
 @media (max-width: 760px) {
   .layout-lider nav {
@@ -146,6 +204,9 @@
     grid-template-columns: 1fr;
   }
   .cartao-qr {
+    grid-template-columns: 1fr;
+  }
+  .podio-ranking {
     grid-template-columns: 1fr;
   }
   .tabela-simples > div {
