@@ -535,6 +535,7 @@ function PainelLider({
         titulo: dados.get("titulo"),
         tema: dados.get("tema"),
         referencia_biblica: dados.get("referencia"),
+        data_hora: dados.get("data"),
       })
       .eq("id", ebd.id);
     setMensagem(error ? traduzirErro(error.message) : "✓ Alterações salvas!");
@@ -542,6 +543,27 @@ function PainelLider({
       setEditando(null);
       atualizar();
     }
+  }
+
+  async function excluirEbd(ebd: Ebd) {
+    const totalPresencas = presencas.filter((p) => p.ebd_id === ebd.id).length;
+    if (totalPresencas > 0) {
+      setMensagem(
+        `Não é possível excluir ${ebd.titulo}: existem ${totalPresencas} presença(s) vinculada(s). Encerre o check-in para preservar o histórico.`,
+      );
+      return;
+    }
+    if (
+      !window.confirm(
+        `Excluir definitivamente a aula “${ebd.titulo}”? Essa ação não poderá ser desfeita.`,
+      )
+    )
+      return;
+    const { error } = await supabase.from("ebds").delete().eq("id", ebd.id);
+    setMensagem(
+      error ? traduzirErro(error.message) : "✓ Aula excluída com sucesso!",
+    );
+    if (!error) atualizar();
   }
 
   const titulos: Record<TelaLider, string> = {
@@ -576,6 +598,28 @@ function PainelLider({
         b.total - a.total || b.xp - a.xp || a.nome.localeCompare(b.nome),
     )
     .slice(0, 3);
+  const frequenciaMedia =
+    ebds.length && jovens.length
+      ? Math.min(
+          100,
+          Math.round((presencas.length / (ebds.length * jovens.length)) * 100),
+        )
+      : 0;
+  const proximaEbd = [...ebds]
+    .filter(
+      (ebd) => ebd.ativa || new Date(ebd.data_hora).getTime() >= Date.now(),
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.data_hora).getTime() - new Date(b.data_hora).getTime(),
+    )[0];
+  const ebdsRecentes = ebds.slice(0, 5).map((ebd) => ({
+    ...ebd,
+    total: presencas.filter((p) => p.ebd_id === ebd.id).length,
+  }));
+  const jovensSemPresenca = jovens.filter(
+    (jovem) => !presencas.some((p) => p.jovem_id === jovem.id),
+  );
 
   return (
     <main className="pagina-app">
@@ -599,20 +643,159 @@ function PainelLider({
           {tela === "dashboard" && (
             <>
               <p className="subtexto">
-                Acompanhe os números principais da EBD dos jovens.
+                Acompanhe a saúde da turma, a participação e as próximas ações.
               </p>
-              <div className="resumo-lider">
-                <CardNumero
-                  icone="☺"
-                  valor={String(jovens.length)}
-                  nome="Jovens"
-                />
-                <CardNumero icone="▣" valor={String(ebds.length)} nome="EBDs" />
-                <CardNumero
-                  icone="✓"
-                  valor={String(presencas.length)}
-                  nome="Presenças"
-                />
+              <div className="metricas-dashboard">
+                <article className="metrica destaque-azul">
+                  <span>👥</span>
+                  <div>
+                    <small>Jovens cadastrados</small>
+                    <b>{jovens.length}</b>
+                    <em>
+                      {jovens.length - jovensSemPresenca.length} já participaram
+                    </em>
+                  </div>
+                </article>
+                <article className="metrica destaque-verde">
+                  <span>✓</span>
+                  <div>
+                    <small>Presenças registradas</small>
+                    <b>{presencas.length}</b>
+                    <em>Check-ins confirmados</em>
+                  </div>
+                </article>
+                <article className="metrica destaque-roxo">
+                  <span>📚</span>
+                  <div>
+                    <small>EBDs realizadas</small>
+                    <b>{ebds.length}</b>
+                    <em>
+                      {ebds.filter((ebd) => ebd.ativa).length} com check-in
+                      aberto
+                    </em>
+                  </div>
+                </article>
+                <article className="metrica destaque-laranja">
+                  <span>📈</span>
+                  <div>
+                    <small>Frequência média</small>
+                    <b>{frequenciaMedia}%</b>
+                    <em>Participação geral</em>
+                  </div>
+                </article>
+              </div>
+              <div className="grade-dashboard">
+                <article className="cartao proxima-dashboard">
+                  <div className="cabecalho-bloco">
+                    <div>
+                      <p className="rotulo">EM DESTAQUE</p>
+                      <h2>Próxima EBD</h2>
+                    </div>
+                    <span>📅</span>
+                  </div>
+                  {proximaEbd ? (
+                    <>
+                      <h3>{proximaEbd.titulo}</h3>
+                      <strong>{proximaEbd.tema}</strong>
+                      <p>
+                        {new Date(proximaEbd.data_hora).toLocaleString("pt-BR")}
+                      </p>
+                      <div className="codigo-dashboard">
+                        <small>Código de presença</small>
+                        <b>{proximaEbd.codigo_checkin}</b>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="subtexto">
+                      Cadastre a próxima aula para ela aparecer aqui.
+                    </p>
+                  )}
+                </article>
+                <article className="cartao desempenho-dashboard">
+                  <div className="cabecalho-bloco">
+                    <div>
+                      <p className="rotulo">ÚLTIMAS AULAS</p>
+                      <h2>Participação por EBD</h2>
+                    </div>
+                    <span>📊</span>
+                  </div>
+                  {ebdsRecentes.length === 0 ? (
+                    <p className="subtexto">Nenhuma aula cadastrada.</p>
+                  ) : (
+                    ebdsRecentes.map((ebd) => (
+                      <div className="linha-desempenho" key={ebd.id}>
+                        <div>
+                          <b>{ebd.titulo}</b>
+                          <small>
+                            {ebd.total} de {jovens.length} jovens
+                          </small>
+                        </div>
+                        <div className="barra">
+                          <span
+                            style={{
+                              width: `${jovens.length ? Math.min(100, (ebd.total / jovens.length) * 100) : 0}%`,
+                            }}
+                          />
+                        </div>
+                        <strong>
+                          {jovens.length
+                            ? Math.round((ebd.total / jovens.length) * 100)
+                            : 0}
+                          %
+                        </strong>
+                      </div>
+                    ))
+                  )}
+                </article>
+                <article className="cartao top-dashboard">
+                  <div className="cabecalho-bloco">
+                    <div>
+                      <p className="rotulo">DESTAQUES</p>
+                      <h2>Top participação</h2>
+                    </div>
+                    <span>🏆</span>
+                  </div>
+                  {ranking.length === 0 ? (
+                    <p className="subtexto">
+                      O ranking aparecerá após os check-ins.
+                    </p>
+                  ) : (
+                    ranking.map((jovem, indice) => (
+                      <div className="jovem-destaque" key={jovem.id}>
+                        <span>{["🥇", "🥈", "🥉"][indice]}</span>
+                        <div>
+                          <b>{jovem.nome}</b>
+                          <small>{jovem.total} presença(s)</small>
+                        </div>
+                        <strong>{jovem.xp} XP</strong>
+                      </div>
+                    ))
+                  )}
+                </article>
+                <article className="cartao atencao-dashboard">
+                  <div className="cabecalho-bloco">
+                    <div>
+                      <p className="rotulo">ACOMPANHAMENTO</p>
+                      <h2>Precisam de atenção</h2>
+                    </div>
+                    <span>💙</span>
+                  </div>
+                  {jovensSemPresenca.length === 0 ? (
+                    <div className="tudo-certo">
+                      ✓ Todos os jovens já participaram!
+                    </div>
+                  ) : (
+                    jovensSemPresenca.slice(0, 5).map((jovem) => (
+                      <div className="jovem-atencao" key={jovem.id}>
+                        <span>{jovem.nome.charAt(0).toUpperCase()}</span>
+                        <div>
+                          <b>{jovem.nome}</b>
+                          <small>Nenhuma presença registrada</small>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </article>
               </div>
             </>
           )}
@@ -709,6 +892,15 @@ function PainelLider({
                             required
                           />
                         </label>
+                        <label>
+                          Data e horário
+                          <input
+                            name="data"
+                            type="datetime-local"
+                            defaultValue={formatarDataInput(ebd.data_hora)}
+                            required
+                          />
+                        </label>
                         <button className="botao-principal">
                           SALVAR ALTERAÇÕES
                         </button>
@@ -736,6 +928,12 @@ function PainelLider({
                             onClick={() => setEditando(ebd.id)}
                           >
                             Editar EBD
+                          </button>
+                          <button
+                            className="botao-excluir"
+                            onClick={() => excluirEbd(ebd)}
+                          >
+                            Excluir aula
                           </button>
                           <button
                             className="botao-texto"
@@ -892,4 +1090,10 @@ function traduzirErro(erro: string) {
   if (erro.includes("duplicate"))
     return "Esse código já foi usado em outra EBD.";
   return erro;
+}
+
+function formatarDataInput(data: string) {
+  const valor = new Date(data);
+  const local = new Date(valor.getTime() - valor.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
 }
